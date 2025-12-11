@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="dummy-token">
+    <title>Printer Manager</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f5f5f5;
+            padding: 20px;
+        }
+
+        .printer-manager {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        h2, h3, h4 {
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .connection-status {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            background: #f9f9f9;
+        }
+
+        .status-indicator {
+            font-weight: bold;
+            font-size: 16px;
+        }
+
+        .connected { color: green; }
+        .disconnected { color: red; }
+
+        .error {
+            background: #fee;
+            color: #c00;
+            padding: 12px;
+            border-radius: 4px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .error.show {
+            display: block;
+        }
+
+        .printers-list {
+            margin-bottom: 30px;
+        }
+
+        .printer-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            margin-bottom: 10px;
+            background: #fafafa;
+        }
+
+        .printer-info {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+
+        .printer-info strong {
+            font-size: 16px;
+        }
+
+        .status {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .default-badge {
+            background: #007bff;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+        }
+
+        .printer-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .no-printers {
+            text-align: center;
+            color: #666;
+            padding: 30px;
+            background: #f9f9f9;
+            border-radius: 4px;
+        }
+
+        .receipt-form {
+            margin-top: 30px;
+            padding: 20px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            background: #fafafa;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .form-group input, 
+        .form-group select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+
+        .items-section {
+            margin: 20px 0;
+            padding: 15px;
+            background: white;
+            border-radius: 4px;
+        }
+
+        .item-row {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr auto;
+            gap: 10px;
+            margin-bottom: 10px;
+            align-items: center;
+        }
+
+        .totals-section {
+            margin: 20px 0;
+            padding: 15px;
+            background: white;
+            border-radius: 4px;
+        }
+
+        button {
+            padding: 10px 20px;
+            background: #007bff;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: background 0.3s;
+        }
+
+        button:hover {
+            background: #0056b3;
+        }
+
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        button.danger {
+            background: #dc3545;
+        }
+
+        button.danger:hover {
+            background: #c82333;
+        }
+
+        button.secondary {
+            background: #6c757d;
+        }
+
+        button.secondary:hover {
+            background: #5a6268;
+        }
+
+        .add-item-btn {
+            margin-top: 10px;
+        }
+
+        .setup-instructions {
+            background: #e3f2fd;
+            border: 1px solid #90caf9;
+            border-radius: 4px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .setup-instructions h3 {
+            color: #1976d2;
+            margin-bottom: 10px;
+        }
+
+        .setup-instructions ol {
+            margin-left: 20px;
+        }
+
+        .setup-instructions li {
+            margin-bottom: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="printer-manager">
+        <h2>Printer Manager</h2>
+        
+        <!-- Setup Instructions -->
+        <div class="setup-instructions">
+            <h3>🚀 Setup Instructions</h3>
+            <p><strong>To fully use this printer manager, you need to set up a WebSocket printer service:</strong></p>
+            <ol>
+                <li>This application expects a WebSocket service running on <code>ws://localhost:8081/ws</code></li>
+                <li>The WebSocket service should handle printer communication and ESC/POS commands</li>
+                <li>Without the service, you can still preview the interface but printing won't work</li>
+                <li>For testing, you can use the demo mode below</li>
+            </ol>
+        </div>
+        
+        <!-- Connection Status -->
+        <div class="connection-status">
+            <span id="statusIndicator" class="status-indicator disconnected">
+                🔴 Disconnected
+            </span>
+            <button onclick="printerService.getPrinters()" id="refreshBtn" disabled>
+                Refresh Printers
+            </button>
+        </div>
+
+        <!-- Error Display -->
+        <div id="errorDisplay" class="error"></div>
+
+        <!-- Printers List -->
+        <div class="printers-list">
+            <h3>Available Printers:</h3>
+            <div id="printersList">
+                <div class="no-printers">
+                    No printers found. Click "Refresh Printers" to search.
+                </div>
+            </div>
+        </div>
+
+        <!-- Receipt Form -->
+        <div class="receipt-form">
+            <h3>Print Custom Receipt</h3>
+            <form id="receiptForm" onsubmit="return handlePrintReceipt(event)">
+                <div class="form-group">
+                    <label>Select Printer:</label>
+                    <select id="selectedPrinter" required>
+                        <option value="">Select Printer</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Business Name:</label>
+                    <input type="text" id="businessName" value="My Restaurant">
+                </div>
+
+                <div class="form-group">
+                    <label>Invoice Code:</label>
+                    <input type="text" id="invoiceCode" value="INV-001">
+                </div>
+
+                <div class="form-group">
+                    <label>Table Number:</label>
+                    <input type="text" id="tableNumber" value="5">
+                </div>
+
+                <div class="items-section">
+                    <h4>Items:</h4>
+                    <div id="itemsContainer">
+                        <!-- Items will be dynamically added here -->
+                    </div>
+                    <button type="button" class="add-item-btn secondary" onclick="addItem()">
+                        Add Item
+                    </button>
+                </div>
+
+                <div class="totals-section">
+                    <div class="form-group">
+                        <label>Subtotal: $<span id="subtotalDisplay">0.00</span></label>
+                    </div>
+                    <div class="form-group">
+                        <label>Tax:</label>
+                        <input type="number" id="tax" step="0.01" min="0" value="1.15" onchange="updateTotals()">
+                    </div>
+                    <div class="form-group">
+                        <label>Cash Paid:</label>
+                        <input type="number" id="cashPaid" step="0.01" min="0" value="20.00" onchange="updateTotals()">
+                    </div>
+                    <div class="form-group">
+                        <strong>Total: $<span id="totalDisplay">0.00</span></strong>
+                    </div>
+                    <div class="form-group">
+                        <label>Change: $<span id="changeDisplay">0.00</span></label>
+                    </div>
+                </div>
+
+                <button type="submit" id="printBtn" disabled>
+                    Print Receipt
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <script src="printer-manager.js"></script>
+</body>
+</html>
